@@ -1,0 +1,10 @@
+# Només publiquem els fitxers de la web pública a GitHub Pages
+# Ignorem excels, documents privats, pptx, docx, etc.
+*.xlsx
+*.docx
+*.pptx
+*.pdf
+*.jpg
+*.png
+~*
+__pycache__/
