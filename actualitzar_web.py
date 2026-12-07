@@ -627,6 +627,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     .cup-tag.ludovic { background: rgba(237, 187, 0, 0.16); color: var(--fcb-gold); }
     .cup-tag.blaz { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
     .cup-tag.nguessan { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .exempt-tag { font-size: 0.63rem; padding: 2px 6px; border-radius: 4px; font-weight: 800; margin-left: 5px; background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); display: inline-block; vertical-align: middle; }
+    .cup-divider-row td { text-align: left !important; padding: 10px 14px !important; font-weight: 800; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; cursor: default !important; }
+    .cup-divider-row.ludovic td { background: linear-gradient(90deg, rgba(165, 0, 68, 0.55), rgba(237, 187, 0, 0.22)); color: var(--fcb-gold); border-top: 2px solid var(--fcb-gold); }
+    .cup-divider-row.blaz td { background: linear-gradient(90deg, rgba(0, 77, 152, 0.6), rgba(59, 130, 246, 0.2)); color: #93c5fd; border-top: 2px solid #60a5fa; }
+    .cup-divider-row.nguessan td { background: linear-gradient(90deg, rgba(51, 65, 85, 0.7), rgba(148, 163, 184, 0.18)); color: #e2e8f0; border-top: 2px solid #94a3b8; }
 
     /* Match items */
     .matches-list { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
@@ -736,6 +741,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <nav class="nav-tabs">
     <button class="tab-btn active" data-tab="horari" onclick="switchTab('horari')">🕒 Horari i 4 Pistes</button>
     <button class="tab-btn" data-tab="classificacio" onclick="switchTab('classificacio')">📊 Classificacions (6 Grups)</button>
+    <button class="tab-btn" data-tab="ranquing" onclick="switchTab('ranquing')">🥇 Rànquing General (36)</button>
     <button class="tab-btn" data-tab="copes" onclick="switchTab('copes')">🏆 Fase Final · 3 Copes</button>
     <button class="tab-btn" data-tab="partits" onclick="switchTab('partits')">🤾‍♂️ Partits per Grup</button>
     <button class="tab-btn" data-tab="sorteig" onclick="switchTab('sorteig')">🎁 Sorteig 2026 (15:30h)</button>
@@ -759,6 +765,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <span><span class="cup-tag nguessan">Copa Timothey N'Guessan (Bronze · 6)</span> 6 Sisens (St. Joan Despí)</span>
       </div>
       <div id="standings-grid" class="groups-grid"></div>
+    </section>
+
+    <!-- TAB 2B: RÀNQUING GENERAL (36 EQUIPS) -->
+    <section id="tab-ranquing" class="tab-section" style="display: none;">
+      <div class="info-banner">
+        <span>📋 <strong>Com s'ordena el Rànquing General?</strong> Primer tots els <strong>1rs de grup</strong> (#1–#6), després els <strong>2ns</strong> (#7–#12), <strong>3rs</strong> (#13–#18), <strong>4ts</strong> (#19–#24), <strong>5ns</strong> (#25–#30) i <strong>6ns</strong> (#31–#36), desempatant per <strong>Punts ➔ Diferència de Gols ➔ Gols a Favor</strong>.</span>
+      </div>
+      <div class="filter-bar" id="ranking-filter-bar"></div>
+      <div id="ranking-container"></div>
     </section>
 
     <!-- TAB 3: FASE FINAL · 3 COPES -->
@@ -807,6 +822,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     let selectedCourt = 'ALL';
     let selectedStatus = 'ALL';
     let selectedGroupFilter = 'ALL';
+    let selectedRankingFilter = 'ALL';
     let tvInterval = null;
     let autoRefreshTimer = null;
 
@@ -821,6 +837,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       renderCourtFilters();
       renderSchedule();
       renderStandings();
+      renderRankingFilters();
+      renderRanking();
       renderCopes();
       renderMatchesFilter();
       renderMatches();
@@ -866,6 +884,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       renderMyTeamBanner();
       renderSchedule();
       renderStandings();
+      renderRanking();
       renderCopes();
       renderMatches();
       if (team) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1191,6 +1210,106 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         nguessanHtml;
     }
 
+    function renderRankingFilters() {
+      const bar = document.getElementById('ranking-filter-bar');
+      const filters = [
+        { id: 'ALL', label: '🏟️ Tots els 36 equips' },
+        { id: 'LUDOVIC', label: '🥇 Copa Ludovic Fabregas (#1–#14)' },
+        { id: 'BLAZ', label: '🥈 Copa Blaž Janc (#15–#30)' },
+        { id: 'NGUESSAN', label: "🥉 Copa Timothey N'Guessan (#31–#36)" },
+        { id: 'THIRDS', label: '🔥 Lluita pels 3rs (#13–#18)' }
+      ];
+      bar.innerHTML = filters.map(f => `
+        <button class="chip ${selectedRankingFilter === f.id ? 'active' : ''}" onclick="setRankingFilter('${f.id}')">${f.label}</button>
+      `).join('');
+    }
+
+    function setRankingFilter(fId) {
+      selectedRankingFilter = fId;
+      renderRankingFilters();
+      renderRanking();
+    }
+
+    function posOrdinal(p) {
+      return p === 1 ? '1r' : (p === 2 ? '2n' : (p === 3 ? '3r' : (p === 4 ? '4t' : p + 'è')));
+    }
+
+    function renderRanking() {
+      const container = document.getElementById('ranking-container');
+      let list = DATA.ranking_36.filter(r => {
+        if (selectedRankingFilter === 'LUDOVIC') return r.rank <= 14;
+        if (selectedRankingFilter === 'BLAZ') return r.rank >= 15 && r.rank <= 30;
+        if (selectedRankingFilter === 'NGUESSAN') return r.rank >= 31;
+        if (selectedRankingFilter === 'THIRDS') return r.pos === 3;
+        return true;
+      });
+
+      let rowsHtml = '';
+      let lastCup = '';
+      list.forEach(r => {
+        const cClass = cupTagClass(r.cup);
+        const posClass = cClass === 'ludovic' ? 'pos-ludovic' : (cClass === 'blaz' ? 'pos-blaz' : 'pos-nguessan');
+        if (r.cup !== lastCup) {
+          lastCup = r.cup;
+          let bannerTxt = '';
+          if (cClass === 'ludovic') bannerTxt = '🥇 COPA LUDOVIC FABREGAS (OR · 14 Equips: 6 Primers + 6 Segons + 2 Millors Tercers)';
+          else if (cClass === 'blaz') bannerTxt = '🥈 COPA BLAŽ JANC (PLATA · 16 Equips: 4 Pitjors Tercers + 6 Quarts + 6 Cinquens)';
+          else bannerTxt = "🥉 COPA TIMOTHEY N'GUESSAN (BRONZE · 6 Equips: 6 Sisens · Pista Sant Joan Despí)";
+          rowsHtml += `<tr class="cup-divider-row ${cClass}"><td colspan="11">${bannerTxt}</td></tr>`;
+        }
+        const isSelected = r.team === selectedTeam;
+        const exemptBadge = r.rank <= 2 ? '<span class="exempt-tag">⭐ Exempt Vuitens (Directe a Quarts)</span>' : '';
+        const thirdBadge = (r.pos === 3 && r.rank <= 14) ? '<span class="exempt-tag" style="background:rgba(237,187,0,0.2);color:var(--fcb-gold);border-color:rgba(237,187,0,0.5);">Millor 3r ➔ Or</span>' : '';
+        rowsHtml += `
+          <tr class="${isSelected ? 'highlight-team' : ''}" onclick="onTeamSelect('${r.team.replace(/'/g, "\\'")}')">
+            <td><span class="pos-badge ${posClass}">${r.rank}</span></td>
+            <td class="team-col">
+              <strong>${r.team}</strong>
+              ${exemptBadge}${thirdBadge}
+            </td>
+            <td><span class="court-badge">${r.group_short}</span></td>
+            <td><strong>${posOrdinal(r.pos)}</strong></td>
+            <td><span class="cup-tag ${cClass}">${shortCupName(r.cup)}</span></td>
+            <td>${r.pj}</td>
+            <td>${r.pg}</td>
+            <td>${r.pe}</td>
+            <td>${r.pp}</td>
+            <td>${r.gf}:${r.gc} (${r.dg > 0 ? '+'+r.dg : r.dg})</td>
+            <td class="pts-cell">${r.pts}</td>
+          </tr>
+        `;
+      });
+
+      container.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <h3>🥇 Rànquing General · Classificació per a les 3 Copes</h3>
+            <span style="font-size:0.75rem;color:var(--text-muted);">${list.length} equips mostrats · Toca un equip per veure els seus partits</span>
+          </div>
+          <div class="table-wrap">
+            <table class="standings">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th class="team-col">Equip</th>
+                  <th>Grup</th>
+                  <th>Pos. Grup</th>
+                  <th>Copa Tarda</th>
+                  <th>PJ</th>
+                  <th>G</th>
+                  <th>E</th>
+                  <th>P</th>
+                  <th>Gols (DG)</th>
+                  <th>PTS</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
     function renderMatchesFilter() {
       const bar = document.getElementById('matches-filter-bar');
       const filters = [
@@ -1234,7 +1353,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         btn.classList.remove('active'); btn.textContent = '📺 Mode TV';
       } else {
         btn.classList.add('active'); btn.textContent = '⏹️ Aturar TV';
-        const tabs = ['horari', 'classificacio', 'copes'];
+        const tabs = ['horari', 'classificacio', 'ranquing', 'copes'];
         let i = 0;
         tvInterval = setInterval(() => { i = (i + 1) % tabs.length; switchTab(tabs[i]); }, 10000);
       }
