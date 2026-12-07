@@ -538,23 +538,41 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     .btn-action:hover { background: rgba(237, 187, 0, 0.15); border-color: var(--fcb-gold); color: var(--fcb-gold); }
     .btn-action.active { background: var(--fcb-gold); color: var(--fcb-navy); border-color: var(--fcb-gold); }
 
-    .nav-tabs {
+    .period-bar {
       max-width: 1260px; margin: 14px auto 0; padding: 0 16px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .period-btn {
+      background: var(--fcb-card); border: 1.5px solid var(--border); color: var(--text-muted);
+      padding: 13px 16px; border-radius: 14px; font-size: 0.94rem; font-weight: 800;
+      cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px; text-align: center;
+    }
+    .period-btn small { font-size: 0.72rem; font-weight: 600; opacity: 0.8; }
+    .period-btn:hover { color: var(--text-main); background: var(--fcb-card-hover); }
+    .period-btn.active {
+      background: linear-gradient(135deg, var(--fcb-blue), var(--fcb-red));
+      color: #fff; border-color: var(--fcb-gold);
+      box-shadow: 0 6px 20px rgba(165, 0, 68, 0.4);
+    }
+    .period-btn.active small { color: var(--fcb-gold); opacity: 1; }
+
+    .nav-tabs {
+      max-width: 1260px; margin: 10px auto 0; padding: 0 16px;
       display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
     }
     .nav-tabs::-webkit-scrollbar { display: none; }
 
     .tab-btn {
-      background: var(--fcb-card); border: 1px solid var(--border); color: var(--text-muted);
-      padding: 11px 16px; border-radius: 12px; font-size: 0.86rem; font-weight: 700;
+      background: rgba(24, 31, 66, 0.85); border: 1px solid var(--border); color: var(--text-muted);
+      padding: 9px 15px; border-radius: 10px; font-size: 0.83rem; font-weight: 700;
       cursor: pointer; white-space: nowrap; transition: all 0.2s;
       display: flex; align-items: center; gap: 7px;
     }
     .tab-btn:hover { color: var(--text-main); background: var(--fcb-card-hover); }
     .tab-btn.active {
-      background: linear-gradient(135deg, var(--fcb-blue), var(--fcb-red));
-      color: #fff; border-color: rgba(237, 187, 0, 0.65);
-      box-shadow: 0 4px 16px rgba(165, 0, 68, 0.35);
+      background: var(--fcb-gold); color: var(--fcb-navy); border-color: var(--fcb-gold);
+      box-shadow: 0 3px 12px rgba(237, 187, 0, 0.3);
     }
 
     .container { max-width: 1260px; margin: 18px auto; padding: 0 16px; }
@@ -738,24 +756,45 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     </div>
   </header>
 
-  <nav class="nav-tabs">
-    <button class="tab-btn active" data-tab="horari" onclick="switchTab('horari')">🕒 Horari i 4 Pistes</button>
+  <!-- SELECTOR PRINCIPAL: MATÍ vs TARDA -->
+  <div class="period-bar">
+    <button class="period-btn active" id="period-mati" onclick="switchPeriod('mati')">
+      <span>☀️ MATÍ · Fase de Grups</span>
+      <small>08:45h – 14:50h · 90 partits · 6 Grups</small>
+    </button>
+    <button class="period-btn" id="period-tarda" onclick="switchPeriod('tarda')">
+      <span>🏆 TARDA · Fase Final (3 Copes)</span>
+      <small>16:00h – 19:00h · 36 partits · Eliminatòries</small>
+    </button>
+  </div>
+
+  <!-- SUB-PESTANYES DEL MATÍ -->
+  <nav class="nav-tabs" id="subtabs-mati">
+    <button class="tab-btn active" data-tab="horari-mati" onclick="switchTab('horari-mati')">🕒 Horari i 4 Pistes (Matí)</button>
     <button class="tab-btn" data-tab="classificacio" onclick="switchTab('classificacio')">📊 Classificacions (6 Grups)</button>
     <button class="tab-btn" data-tab="ranquing" onclick="switchTab('ranquing')">🥇 Rànquing General (36)</button>
-    <button class="tab-btn" data-tab="copes" onclick="switchTab('copes')">🏆 Fase Final · 3 Copes</button>
     <button class="tab-btn" data-tab="partits" onclick="switchTab('partits')">🤾‍♂️ Partits per Grup</button>
+  </nav>
+
+  <!-- SUB-PESTANYES DE LA TARDA -->
+  <nav class="nav-tabs" id="subtabs-tarda" style="display: none;">
+    <button class="tab-btn active" data-tab="copa-ludovic" onclick="switchTab('copa-ludovic')">🥇 Copa Ludovic Fabregas (Or)</button>
+    <button class="tab-btn" data-tab="copa-blaz" onclick="switchTab('copa-blaz')">🥈 Copa Blaž Janc (Plata)</button>
+    <button class="tab-btn" data-tab="copa-nguessan" onclick="switchTab('copa-nguessan')">🥉 Copa Timothey N'Guessan (Bronze)</button>
+    <button class="tab-btn" data-tab="copa-totes" onclick="switchTab('copa-totes')">🏆 Totes les 3 Copes</button>
+    <button class="tab-btn" data-tab="horari-tarda" onclick="switchTab('horari-tarda')">🕒 Horari i 4 Pistes (Tarda)</button>
   </nav>
 
   <main class="container">
     <div id="my-team-container" style="display: none;"></div>
 
-    <!-- TAB 1: HORARI I 4 PISTES -->
-    <section id="tab-horari" class="tab-section">
-      <div class="filter-bar" id="court-filter-bar"></div>
-      <div id="schedule-container"></div>
+    <!-- MATÍ 1: HORARI I 4 PISTES (MATÍ) -->
+    <section id="tab-horari-mati" class="tab-section">
+      <div class="filter-bar" id="court-filter-bar-mati"></div>
+      <div id="schedule-container-mati"></div>
     </section>
 
-    <!-- TAB 2: CLASSIFICACIONS (6 GRUPS) -->
+    <!-- MATÍ 2: CLASSIFICACIONS (6 GRUPS) -->
     <section id="tab-classificacio" class="tab-section" style="display: none;">
       <div class="legend-bar">
         <span><strong>Repartiment de les 3 Copes (tarda):</strong></span>
@@ -766,7 +805,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <div id="standings-grid" class="groups-grid"></div>
     </section>
 
-    <!-- TAB 2B: RÀNQUING GENERAL (36 EQUIPS) -->
+    <!-- MATÍ 3: RÀNQUING GENERAL (36 EQUIPS) -->
     <section id="tab-ranquing" class="tab-section" style="display: none;">
       <div class="info-banner">
         <span>📋 <strong>Com s'ordena el Rànquing General?</strong> Primer tots els <strong>1rs de grup</strong> (#1–#6), després els <strong>2ns</strong> (#7–#12), <strong>3rs</strong> (#13–#18), <strong>4ts</strong> (#19–#24), <strong>5ns</strong> (#25–#30) i <strong>6ns</strong> (#31–#36), desempatant per <strong>Punts ➔ Diferència de Gols ➔ Gols a Favor</strong>.</span>
@@ -775,15 +814,21 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <div id="ranking-container"></div>
     </section>
 
-    <!-- TAB 3: FASE FINAL · 3 COPES -->
+    <!-- MATÍ 4: PARTITS PER GRUP -->
+    <section id="tab-partits" class="tab-section" style="display: none;">
+      <div class="filter-bar" id="matches-filter-bar"></div>
+      <div id="matches-container" class="groups-grid"></div>
+    </section>
+
+    <!-- TARDA 1..4: COPES (INDIVIDUAL O TOTES) -->
     <section id="tab-copes" class="tab-section" style="display: none;">
       <div id="copes-container"></div>
     </section>
 
-    <!-- TAB 4: PARTITS PER GRUP -->
-    <section id="tab-partits" class="tab-section" style="display: none;">
-      <div class="filter-bar" id="matches-filter-bar"></div>
-      <div id="matches-container" class="groups-grid"></div>
+    <!-- TARDA 5: HORARI I 4 PISTES (TARDA) -->
+    <section id="tab-horari-tarda" class="tab-section" style="display: none;">
+      <div class="filter-bar" id="court-filter-bar-tarda"></div>
+      <div id="schedule-container-tarda"></div>
     </section>
   </main>
 
@@ -795,10 +840,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const DATA = __JSON_DATA_PLACEHOLDER__;
 
     let selectedTeam = '';
-    let selectedCourt = 'ALL';
-    let selectedStatus = 'ALL';
+    let selectedCourtMati = 'ALL';
+    let selectedStatusMati = 'ALL';
+    let selectedCourtTarda = 'ALL';
+    let selectedStatusTarda = 'ALL';
     let selectedGroupFilter = 'ALL';
     let selectedRankingFilter = 'ALL';
+    let selectedCupView = 'LUDOVIC';
+    let currentPeriod = 'mati';
+    let currentMatiTab = 'horari-mati';
+    let currentTardaTab = 'copa-ludovic';
     let tvInterval = null;
     let autoRefreshTimer = null;
 
@@ -810,8 +861,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           : `Torneig 2026 · 36 Equips`;
 
       populateTeamSelector();
-      renderCourtFilters();
-      renderSchedule();
+      renderCourtFilters('mati');
+      renderCourtFilters('tarda');
+      renderSchedule('mati');
+      renderSchedule('tarda');
       renderStandings();
       renderRankingFilters();
       renderRanking();
@@ -858,7 +911,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       selectedTeam = team;
       document.getElementById('team-select').value = team;
       renderMyTeamBanner();
-      renderSchedule();
+      renderSchedule('mati');
+      renderSchedule('tarda');
       renderStandings();
       renderRanking();
       renderCopes();
@@ -948,8 +1002,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       `;
     }
 
-    function renderCourtFilters() {
-      const bar = document.getElementById('court-filter-bar');
+    function renderCourtFilters(period) {
+      const bar = document.getElementById('court-filter-bar-' + period);
+      const activeCourt = period === 'mati' ? selectedCourtMati : selectedCourtTarda;
+      const activeStatus = period === 'mati' ? selectedStatusMati : selectedStatusTarda;
       const courts = ['ALL', 'Pista Handbol', 'Pista Bàsquet', 'Pista Futsal', 'Pista Sant Joan Despí'];
       const statuses = [
         { id: 'ALL', label: 'Tots' },
@@ -958,28 +1014,42 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       ];
       bar.innerHTML =
         courts.map(c => `
-          <button class="chip ${selectedCourt === c ? 'active' : ''}" onclick="setCourtFilter('${c}')">
+          <button class="chip ${activeCourt === c ? 'active' : ''}" onclick="setCourtFilter('${period}','${c}')">
             ${c === 'ALL' ? '🏟️ Les 4 Pistes' : '📍 ' + c}
           </button>
         `).join('') +
         '<span style="width:1px;height:20px;background:var(--border);margin:0 4px;"></span>' +
         statuses.map(st => `
-          <button class="chip ${selectedStatus === st.id ? 'active' : ''}" onclick="setStatusFilter('${st.id}')">
+          <button class="chip ${activeStatus === st.id ? 'active' : ''}" onclick="setStatusFilter('${period}','${st.id}')">
             ${st.label}
           </button>
         `).join('');
     }
 
-    function setCourtFilter(c) { selectedCourt = c; renderCourtFilters(); renderSchedule(); }
-    function setStatusFilter(s) { selectedStatus = s; renderCourtFilters(); renderSchedule(); }
+    function setCourtFilter(period, c) {
+      if (period === 'mati') selectedCourtMati = c; else selectedCourtTarda = c;
+      renderCourtFilters(period);
+      renderSchedule(period);
+    }
+    function setStatusFilter(period, s) {
+      if (period === 'mati') selectedStatusMati = s; else selectedStatusTarda = s;
+      renderCourtFilters(period);
+      renderSchedule(period);
+    }
 
-    function renderSchedule() {
-      const container = document.getElementById('schedule-container');
+    function renderSchedule(period) {
+      const container = document.getElementById('schedule-container-' + period);
+      const activeCourt = period === 'mati' ? selectedCourtMati : selectedCourtTarda;
+      const activeStatus = period === 'mati' ? selectedStatusMati : selectedStatusTarda;
+
       let list = DATA.full_schedule.filter(m => {
-        if (selectedCourt !== 'ALL' && m.court !== selectedCourt) return false;
+        const isMorning = m.phase === 'Fase de Grups';
+        if (period === 'mati' && !isMorning) return false;
+        if (period === 'tarda' && isMorning) return false;
+        if (activeCourt !== 'ALL' && m.court !== activeCourt) return false;
         const played = m.gh !== null && m.ga !== null;
-        if (selectedStatus === 'PENDING' && played) return false;
-        if (selectedStatus === 'PLAYED' && !played) return false;
+        if (activeStatus === 'PENDING' && played) return false;
+        if (activeStatus === 'PLAYED' && !played) return false;
         return true;
       });
 
@@ -988,7 +1058,6 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         return;
       }
 
-      // Group by time slot
       const byTime = {};
       const times = [];
       list.forEach(m => {
@@ -997,19 +1066,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       });
 
       let html = '';
-      let lunchInserted = false;
       times.forEach(t => {
-        if (!lunchInserted && t >= '16:00') {
-          lunchInserted = true;
-          html += `
-            <div class="info-banner" style="background:rgba(237,187,0,0.14);border-color:rgba(237,187,0,0.45);color:#fef08a;">
-              <span>🍽️ <strong>14:50h – 15:30h:</strong> Descans i dinar dels equips</span>
-              <span>📸 <strong>15:30h – 16:00h:</strong> Foto conjunta + Sorteig Samarreta Oficial 1r Equip (Pista Handbol)</span>
-            </div>
-          `;
-        }
         const slotMatches = byTime[t];
-        const phaseLbl = slotMatches[0].phase === 'Fase de Grups' ? 'Fase de Grups (Matí)' : 'Fase Final · Eliminatòries (Tarda)';
+        const phaseLbl = period === 'mati' ? 'Fase de Grups (Matí)' : 'Fase Final · Eliminatòries (Tarda)';
         html += `
           <div class="timeslot-card">
             <div class="timeslot-header">
@@ -1022,6 +1081,21 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           </div>
         `;
       });
+
+      if (period === 'mati') {
+        html += `
+          <div class="info-banner" style="background:rgba(237,187,0,0.14);border-color:rgba(237,187,0,0.45);color:#fef08a;">
+            <span>🍽️ <strong>14:50h – 15:30h:</strong> Descans i dinar dels equips</span>
+            <span>📸 <strong>15:30h – 16:00h:</strong> Foto conjunta + Sorteig Samarreta Oficial 1r Equip (Pista Handbol)</span>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="info-banner" style="background:rgba(237,187,0,0.14);border-color:rgba(237,187,0,0.45);color:#fef08a;">
+            <span>🏅 <strong>19:00h:</strong> Entrega de Premis i Cloenda del Torneig de Nadal FCB 2026 (Pista Handbol)</span>
+          </div>
+        `;
+      }
       container.innerHTML = html;
     }
 
@@ -1170,20 +1244,23 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         </div>
       `;
 
-      container.innerHTML =
-        buildKO(
-          'Copa Ludovic Fabregas (Or)',
-          '14 Equips · 6 Primers + 6 Segons + 2 Millors Tercers (Els 2 millors 1rs passen directes a Quarts)',
-          DATA.copa_ludovic,
-          'ludovic'
-        ) +
-        buildKO(
-          'Copa Blaž Janc (Plata)',
-          '16 Equips · 4 Pitjors Tercers + 6 Quarts + 6 Cinquens de Grup',
-          DATA.copa_blaz,
-          'blaz'
-        ) +
-        nguessanHtml;
+      const ludovicHtml = buildKO(
+        'Copa Ludovic Fabregas (Or)',
+        '14 Equips · 6 Primers + 6 Segons + 2 Millors Tercers (Els 2 millors 1rs passen directes a Quarts)',
+        DATA.copa_ludovic,
+        'ludovic'
+      );
+      const blazHtml = buildKO(
+        'Copa Blaž Janc (Plata)',
+        '16 Equips · 4 Pitjors Tercers + 6 Quarts + 6 Cinquens de Grup',
+        DATA.copa_blaz,
+        'blaz'
+      );
+
+      if (selectedCupView === 'LUDOVIC') container.innerHTML = ludovicHtml;
+      else if (selectedCupView === 'BLAZ') container.innerHTML = blazHtml;
+      else if (selectedCupView === 'NGUESSAN') container.innerHTML = nguessanHtml;
+      else container.innerHTML = ludovicHtml + blazHtml + nguessanHtml;
     }
 
     function renderRankingFilters() {
@@ -1317,9 +1394,39 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       `).join('');
     }
 
+    function switchPeriod(period) {
+      currentPeriod = period;
+      document.getElementById('period-mati').classList.toggle('active', period === 'mati');
+      document.getElementById('period-tarda').classList.toggle('active', period === 'tarda');
+      document.getElementById('subtabs-mati').style.display = period === 'mati' ? 'flex' : 'none';
+      document.getElementById('subtabs-tarda').style.display = period === 'tarda' ? 'flex' : 'none';
+      switchTab(period === 'mati' ? currentMatiTab : currentTardaTab);
+    }
+
     function switchTab(tabId) {
+      const tardaTabs = ['copa-ludovic', 'copa-blaz', 'copa-nguessan', 'copa-totes', 'horari-tarda'];
+      const isTarda = tardaTabs.includes(tabId);
+      if (isTarda) currentTardaTab = tabId; else currentMatiTab = tabId;
+
+      if ((isTarda && currentPeriod !== 'tarda') || (!isTarda && currentPeriod !== 'mati')) {
+        currentPeriod = isTarda ? 'tarda' : 'mati';
+        document.getElementById('period-mati').classList.toggle('active', !isTarda);
+        document.getElementById('period-tarda').classList.toggle('active', isTarda);
+        document.getElementById('subtabs-mati').style.display = isTarda ? 'none' : 'flex';
+        document.getElementById('subtabs-tarda').style.display = isTarda ? 'flex' : 'none';
+      }
+
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
-      document.querySelectorAll('.tab-section').forEach(s => s.style.display = s.id === 'tab-' + tabId ? 'block' : 'none');
+
+      let sectionId = 'tab-' + tabId;
+      if (tabId === 'copa-ludovic') { selectedCupView = 'LUDOVIC'; sectionId = 'tab-copes'; renderCopes(); }
+      else if (tabId === 'copa-blaz') { selectedCupView = 'BLAZ'; sectionId = 'tab-copes'; renderCopes(); }
+      else if (tabId === 'copa-nguessan') { selectedCupView = 'NGUESSAN'; sectionId = 'tab-copes'; renderCopes(); }
+      else if (tabId === 'copa-totes') { selectedCupView = 'ALL'; sectionId = 'tab-copes'; renderCopes(); }
+
+      document.querySelectorAll('.tab-section').forEach(s => {
+        s.style.display = s.id === sectionId ? 'block' : 'none';
+      });
     }
 
     function toggleTVMode() {
@@ -1329,7 +1436,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         btn.classList.remove('active'); btn.textContent = '📺 Mode TV';
       } else {
         btn.classList.add('active'); btn.textContent = '⏹️ Aturar TV';
-        const tabs = ['horari', 'classificacio', 'ranquing', 'copes'];
+        const tabs = ['horari-mati', 'classificacio', 'ranquing', 'copa-ludovic', 'copa-blaz', 'copa-nguessan', 'horari-tarda'];
         let i = 0;
         tvInterval = setInterval(() => { i = (i + 1) % tabs.length; switchTab(tabs[i]); }, 10000);
       }
