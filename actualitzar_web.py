@@ -727,6 +727,76 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       text-align: center; font-size: 0.77rem; color: var(--text-muted);
       margin-top: 40px; padding: 20px; border-top: 1px solid var(--border);
     }
+
+    /* Botó flotant "Tornar amunt" */
+    #scroll-top-btn {
+      position: fixed; right: 16px; bottom: 20px; z-index: 150;
+      width: 44px; height: 44px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--fcb-blue), var(--fcb-red));
+      border: 2px solid var(--fcb-gold); color: var(--fcb-gold);
+      font-size: 1.2rem; font-weight: 900; cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      display: none; align-items: center; justify-content: center;
+    }
+    #scroll-top-btn.show { display: flex; }
+
+    /* ============================================================
+       OPTIMITZACIÓ EXCLUSIVA PER A MÒBILS (sense tocar ordinador)
+       ============================================================ */
+    @media (max-width: 768px) {
+      header { position: static; padding: 10px 12px; }
+      .header-inner { gap: 8px; }
+      .brand { gap: 10px; width: 100%; }
+      .crest { width: 36px; height: 36px; border-radius: 9px; font-size: 12px; }
+      .brand-title h1 { font-size: 0.98rem; gap: 5px; }
+      .brand-subtitle { font-size: 0.7rem; gap: 6px; margin-top: 2px; }
+      .venue-text { display: none; }
+      #tv-mode-btn { display: none !important; }
+      .header-actions { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+      .team-selector { min-width: 0; width: 100%; padding: 8px 10px; font-size: 0.82rem; }
+      .btn-action { padding: 8px 10px; font-size: 0.75rem; white-space: nowrap; }
+
+      .period-bar { margin-top: 10px; padding: 0 10px; gap: 8px; }
+      .period-btn { padding: 9px 8px; border-radius: 11px; font-size: 0.82rem; gap: 2px; }
+      .period-btn small { font-size: 0.65rem; }
+
+      .nav-tabs { margin-top: 8px; padding: 0 10px; gap: 6px; }
+      .tab-btn { padding: 7px 11px; font-size: 0.78rem; border-radius: 9px; }
+
+      .container { margin: 12px auto; padding: 0 10px; }
+      .filter-bar { gap: 6px; margin-bottom: 12px; }
+      .chip { padding: 6px 10px; font-size: 0.73rem; }
+
+      .timeslot-header { padding: 8px 12px; font-size: 0.84rem; }
+      .timeslot-grid { grid-template-columns: 1fr; padding: 8px; gap: 7px; }
+      .matches-list { padding: 8px; gap: 7px; }
+      .match-item { padding: 8px 9px; gap: 7px; }
+      .team-home, .team-away { font-size: 0.79rem; }
+      .score-pill { min-width: 52px; padding: 4px 8px; font-size: 0.85rem; }
+      .match-meta { font-size: 0.67rem; padding-bottom: 4px; }
+
+      .my-team-banner { padding: 14px; margin-bottom: 14px; }
+      .my-team-title { font-size: 1.05rem; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); gap: 7px; }
+      .stat-box { padding: 8px; }
+      .stat-box .val { font-size: 1rem; }
+
+      .cup-banner { padding: 12px 14px; }
+      .cup-banner h2 { font-size: 1.05rem !important; }
+      .champion-box { padding: 6px 12px; width: 100%; }
+      .round-col { padding: 10px; }
+      .legend-bar, .info-banner { font-size: 0.74rem; padding: 9px 11px; }
+    }
+
+    @media (max-width: 640px) {
+      .hide-mobile { display: none !important; }
+      table.standings { font-size: 0.78rem; }
+      table.standings th, table.standings td { padding: 8px 4px; }
+      table.standings th.team-col, table.standings td.team-col { padding-left: 8px; }
+      .cup-tag { font-size: 0.6rem; padding: 2px 5px; margin-left: 3px; }
+      .exempt-tag { font-size: 0.58rem; padding: 1px 4px; margin-left: 3px; }
+      .cup-divider-row td { font-size: 0.72rem; padding: 8px 10px !important; }
+    }
   </style>
 </head>
 <body>
@@ -740,7 +810,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <h1>Torneig Nadal Handbol <span class="gold">Aleví 2026</span></h1>
           <div class="brand-subtitle">
             <span class="live-pill"><span class="live-dot"></span> <span id="progress-lbl">36 Equips · 6 Grups</span></span>
-            <span>📍 Ciutat Esportiva Joan Gamper &amp; St. Joan Despí · 4 Pistes</span>
+            <span class="venue-text">📍 Ciutat Esportiva Joan Gamper &amp; St. Joan Despí · 4 Pistes</span>
             <span id="last-updated-lbl"></span>
           </div>
         </div>
@@ -831,6 +901,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <div id="schedule-container-tarda"></div>
     </section>
   </main>
+
+  <button id="scroll-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Tornar a dalt">↑</button>
 
   <footer>
     FC Barcelona · Secció d'Handbol Formatiu · Torneig de Nadal Aleví 2026 (36 Equips · 6 Grups · 3 Copes) · Sincronitzat amb <strong>Campionat_Alevins_2026.xlsx</strong>
@@ -1113,8 +1185,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 <strong>${s.team}</strong>
                 ${DATA.groups_started ? `<span class="cup-tag ${cClass}">${shortCupName(s.cup)}</span>` : ''}
               </td>
-              <td>${s.pj}</td><td>${s.pg}</td><td>${s.pe}</td><td>${s.pp}</td>
-              <td>${s.gf}:${s.gc}</td><td>${s.dg > 0 ? '+'+s.dg : s.dg}</td>
+              <td>${s.pj}</td><td class="hide-mobile">${s.pg}</td><td class="hide-mobile">${s.pe}</td><td class="hide-mobile">${s.pp}</td>
+              <td class="hide-mobile">${s.gf}:${s.gc}</td><td>${s.dg > 0 ? '+'+s.dg : s.dg}</td>
               <td class="pts-cell">${s.pts}</td>
             </tr>
           `;
@@ -1130,7 +1202,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             <div class="table-wrap">
               <table class="standings">
                 <thead>
-                  <tr><th>#</th><th class="team-col">Equip</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>Gols</th><th>DG</th><th>PTS</th></tr>
+                  <tr><th>#</th><th class="team-col">Equip</th><th>PJ</th><th class="hide-mobile">G</th><th class="hide-mobile">E</th><th class="hide-mobile">P</th><th class="hide-mobile">Gols</th><th>DG</th><th>PTS</th></tr>
                 </thead>
                 <tbody>${rows}</tbody>
               </table>
@@ -1321,13 +1393,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               ${exemptBadge}${thirdBadge}
             </td>
             <td><span class="court-badge">${r.group_short}</span></td>
-            <td><strong>${posOrdinal(r.pos)}</strong></td>
+            <td class="hide-mobile"><strong>${posOrdinal(r.pos)}</strong></td>
             <td><span class="cup-tag ${cClass}">${shortCupName(r.cup)}</span></td>
-            <td>${r.pj}</td>
-            <td>${r.pg}</td>
-            <td>${r.pe}</td>
-            <td>${r.pp}</td>
-            <td>${r.gf}:${r.gc} (${r.dg > 0 ? '+'+r.dg : r.dg})</td>
+            <td class="hide-mobile">${r.pj}</td>
+            <td class="hide-mobile">${r.pg}</td>
+            <td class="hide-mobile">${r.pe}</td>
+            <td class="hide-mobile">${r.pp}</td>
+            <td class="hide-mobile">${r.gf}:${r.gc} (${r.dg > 0 ? '+'+r.dg : r.dg})</td>
             <td class="pts-cell">${r.pts}</td>
           </tr>
         `;
@@ -1346,13 +1418,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                   <th>#</th>
                   <th class="team-col">Equip</th>
                   <th>Grup</th>
-                  <th>Pos. Grup</th>
+                  <th class="hide-mobile">Pos. Grup</th>
                   <th>Copa Tarda</th>
-                  <th>PJ</th>
-                  <th>G</th>
-                  <th>E</th>
-                  <th>P</th>
-                  <th>Gols (DG)</th>
+                  <th class="hide-mobile">PJ</th>
+                  <th class="hide-mobile">G</th>
+                  <th class="hide-mobile">E</th>
+                  <th class="hide-mobile">P</th>
+                  <th class="hide-mobile">Gols (DG)</th>
                   <th>PTS</th>
                 </tr>
               </thead>
@@ -1441,6 +1513,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         tvInterval = setInterval(() => { i = (i + 1) % tabs.length; switchTab(tabs[i]); }, 10000);
       }
     }
+
+    window.addEventListener('scroll', () => {
+      const btn = document.getElementById('scroll-top-btn');
+      if (btn) btn.classList.toggle('show', window.scrollY > 280);
+    }, { passive: true });
 
     init();
   </script>
