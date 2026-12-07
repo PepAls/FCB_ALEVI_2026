@@ -744,7 +744,6 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <button class="tab-btn" data-tab="ranquing" onclick="switchTab('ranquing')">🥇 Rànquing General (36)</button>
     <button class="tab-btn" data-tab="copes" onclick="switchTab('copes')">🏆 Fase Final · 3 Copes</button>
     <button class="tab-btn" data-tab="partits" onclick="switchTab('partits')">🤾‍♂️ Partits per Grup</button>
-    <button class="tab-btn" data-tab="sorteig" onclick="switchTab('sorteig')">🎁 Sorteig 2026 (15:30h)</button>
   </nav>
 
   <main class="container">
@@ -785,29 +784,6 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <section id="tab-partits" class="tab-section" style="display: none;">
       <div class="filter-bar" id="matches-filter-bar"></div>
       <div id="matches-container" class="groups-grid"></div>
-    </section>
-
-    <!-- TAB 5: SORTEIG 2026 -->
-    <section id="tab-sorteig" class="tab-section" style="display: none;">
-      <div class="card" style="max-width: 680px; margin: 0 auto; padding: 28px; text-align: center;">
-        <h2 style="font-size: 1.5rem; font-weight: 900; color: var(--fcb-gold); margin-bottom: 8px;">
-          🎁 Sorteig Oficial Torneig de Nadal FCB 2026
-        </h2>
-        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
-          15:30h · Pista d'Handbol · Foto conjunta + Sorteig entre els 36 equips participants
-        </p>
-        <div style="background: rgba(10,14,39,0.8); border: 2px solid var(--fcb-gold); border-radius: 16px; padding: 32px 20px; margin-bottom: 20px;">
-          <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.08em; margin-bottom: 8px;">
-            EQUIP AFORTUNAT
-          </div>
-          <div id="raffle-winner" style="font-size: 2rem; font-weight: 900; color: #fff; min-height: 48px;">
-            Prem el botó per girar!
-          </div>
-        </div>
-        <button onclick="spinRaffle()" style="background: linear-gradient(135deg, var(--fcb-gold), #f59e0b); color: var(--fcb-navy); border: none; padding: 14px 32px; border-radius: 12px; font-size: 1.05rem; font-weight: 900; cursor: pointer; box-shadow: 0 6px 20px rgba(237, 187, 0, 0.35);">
-          🎲 Sortir Guanyador a l'Atzar
-        </button>
-      </div>
     </section>
   </main>
 
@@ -1357,22 +1333,6 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         let i = 0;
         tvInterval = setInterval(() => { i = (i + 1) % tabs.length; switchTab(tabs[i]); }, 10000);
       }
-    }
-
-    function spinRaffle() {
-      const el = document.getElementById('raffle-winner');
-      let ticks = 0;
-      const timer = setInterval(() => {
-        const rand = DATA.teams[Math.floor(Math.random() * DATA.teams.length)];
-        el.textContent = rand;
-        el.style.color = ticks % 2 === 0 ? '#EDBB00' : '#ffffff';
-        ticks++;
-        if (ticks > 26) {
-          clearInterval(timer);
-          el.textContent = '🎉 ' + rand + ' 🎉';
-          el.style.color = '#EDBB00';
-        }
-      }, 75);
     }
 
     init();
