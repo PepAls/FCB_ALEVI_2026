@@ -3,6 +3,10 @@ import xml.etree.ElementTree as ET
 import json
 import datetime
 import re
+import io
+import os
+import ctypes
+from ctypes import wintypes
 
 EXCEL_FILE = 'Campionat_Alevins_2026.xlsx'
 HTML_FILE = 'Torneig_FCB_2026_Directe.html'
@@ -32,8 +36,35 @@ def parse_int_or_none(val):
     except ValueError:
         return None
 
+def read_file_bytes_shared(fname):
+    """Llegeix el fitxer Excel encara que estigui obert i bloquejat per Microsoft Excel a Windows."""
+    if os.name == 'nt':
+        GENERIC_READ = 0x80000000
+        FILE_SHARE_ALL = 0x00000001 | 0x00000002 | 0x00000004
+        OPEN_EXISTING = 3
+        FILE_ATTRIBUTE_NORMAL = 0x80
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel32.CreateFileW.restype = wintypes.HANDLE
+        h = kernel32.CreateFileW(
+            os.path.abspath(fname), GENERIC_READ, FILE_SHARE_ALL,
+            None, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, None
+        )
+        if h not in (None, -1, wintypes.HANDLE(-1).value):
+            try:
+                buf = ctypes.create_string_buffer(65536)
+                read = wintypes.DWORD(0)
+                chunks = []
+                while kernel32.ReadFile(h, buf, 65536, ctypes.byref(read), None) and read.value > 0:
+                    chunks.append(buf.raw[:read.value])
+                return b''.join(chunks)
+            finally:
+                kernel32.CloseHandle(h)
+    with open(fname, 'rb') as f:
+        return f.read()
+
 def parse_xlsx(fname):
-    with zipfile.ZipFile(fname) as z:
+    data = read_file_bytes_shared(fname)
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
         ss = []
         if 'xl/sharedStrings.xml' in z.namelist():
             ss_xml = ET.fromstring(z.read('xl/sharedStrings.xml'))
