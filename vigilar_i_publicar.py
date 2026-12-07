@@ -1,13 +1,20 @@
 import os
+import sys
 import time
 import subprocess
 import datetime
-from actualitzar_web import build_html, EXCEL_FILE
+
+EXCEL_FILE = 'Campionat_Alevins_2026.xlsx'
 
 def publicar_a_github():
     print(f"\n[{datetime.datetime.now().strftime('%H:%M:%S')}] Actualitzant pàgina web 2026 des de '{EXCEL_FILE}'...")
     try:
-        build_html()
+        # Executem sempre la versió actual d'actualitzar_web.py des del disc
+        gen = subprocess.run([sys.executable, 'actualitzar_web.py'], capture_output=True, text=True)
+        if gen.returncode != 0:
+            print("❌ Error generant la web:", gen.stderr.strip() or gen.stdout.strip())
+            return
+        print(gen.stdout.strip())
         if os.path.exists('.git'):
             subprocess.run(['git', 'add', 'index.html', 'Torneig_FCB_2026_Directe.html'], check=False)
             res = subprocess.run(['git', 'commit', '-m', f"Actualitzacio resultats 2026 {datetime.datetime.now().strftime('%H:%M:%S')}"], capture_output=True, text=True)
